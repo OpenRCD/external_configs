@@ -1,0 +1,111 @@
+# OpenRCD Embedded Linux Headunit OS — AutoChips AC8257 (UJC201 / JAC_8258C)
+# Target: 64-bit ARMv8-A (4x Cortex-A53) running LibreHU Linux 4.9.337 kernel
+# GPU:    PowerVR Rogue GE8300 (DDK 1.10@5130912) via libhybris + Android 9 vendor blobs
+#
+# Build order:
+#   1. ./scripts/build-ac8257-kernel.sh
+#   2. ./scripts/extract-ac8257-gpu-blobs.sh
+#   3. OPENRCD_DEFCONFIG=openrcd_ac8257_defconfig ./scripts/build.sh
+#   4. ./scripts/pack-twrp-zip.sh
+
+# Architecture & patches
+BR2_aarch64=y
+BR2_cortex_a53=y
+BR2_GLOBAL_PATCH_DIR="$(BR2_EXTERNAL_OPENRCD_PATH)/board/openrcd/ac8257/patches"
+
+# Buildroot internal glibc toolchain targeting Linux 4.9.337 headers:
+# Required by libhybris (glibc TLS/pthread hooks) while maintaining native Linux 4.9 ABI
+# (--enable-kernel=4.9, zero "FATAL: kernel too old" issues on AC8257 4.9.337 kernel).
+BR2_KERNEL_HEADERS_VERSION=y
+BR2_DEFAULT_KERNEL_VERSION="4.9.337"
+BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_4_9=y
+BR2_TOOLCHAIN_BUILDROOT_GLIBC=y
+BR2_TOOLCHAIN_BUILDROOT_CXX=y
+
+# System configuration
+BR2_TARGET_GENERIC_HOSTNAME="openrcd-ac8257"
+BR2_TARGET_GENERIC_ISSUE="Welcome to OpenRCD Embedded Linux (AC8257 Headunit)"
+BR2_ROOTFS_DEVICE_CREATION_DYNAMIC_EUDEV=y
+BR2_ROOTFS_DEVICE_TABLE="system/device_table.txt $(BR2_EXTERNAL_OPENRCD_PATH)/board/openrcd/ac8257/device_table.txt"
+BR2_TARGET_GENERIC_ROOT_PASSWD=""
+BR2_SYSTEM_DHCP="eth0"
+BR2_TARGET_GENERIC_GETTY_PORT="ttyS0"
+BR2_TARGET_GENERIC_GETTY_BAUDRATE_115200=y
+BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_OPENRCD_PATH)/board/openrcd/common/rootfs-overlay $(BR2_EXTERNAL_OPENRCD_PATH)/board/openrcd/ac8257/rootfs-overlay"
+BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_OPENRCD_PATH)/board/openrcd/ac8257/post-build.sh"
+
+# Kernel is built by ./scripts/build-ac8257-kernel.sh from sources/android_kernel_autochips_ac8257_4.9
+# BR2_LINUX_KERNEL is not set
+
+# GPU & Graphics stack (PowerVR GE8300 via libhybris: fbdev, hwcomposer, wayland)
+BR2_PACKAGE_WAYLAND=y
+BR2_PACKAGE_ANDROID_HEADERS=y
+BR2_PACKAGE_LIBHYBRIS=y
+BR2_PACKAGE_OPENRCD_TOOLS=y
+
+# Headunit OS base & automotive diagnostics packages
+BR2_PACKAGE_BUSYBOX_SHOW_OTHERS=y
+BR2_PACKAGE_ALSA_UTILS=y
+BR2_PACKAGE_ALSA_UTILS_ALSACTL=y
+BR2_PACKAGE_ALSA_UTILS_ALSAMIXER=y
+BR2_PACKAGE_ALSA_UTILS_AMIXER=y
+BR2_PACKAGE_ALSA_UTILS_APLAY=y
+BR2_PACKAGE_ALSA_UTILS_SPEAKER_TEST=y
+BR2_PACKAGE_CAN_UTILS=y
+BR2_PACKAGE_DROPBEAR=y
+BR2_PACKAGE_E2FSPROGS=y
+BR2_PACKAGE_E2FSPROGS_RESIZE2FS=y
+BR2_PACKAGE_EVTEST=y
+BR2_PACKAGE_I2C_TOOLS=y
+BR2_PACKAGE_IPROUTE2=y
+BR2_PACKAGE_USBUTILS=y
+
+# Headunit UI, Fonts & Audio Decoders
+BR2_PACKAGE_CAIRO=y
+BR2_PACKAGE_CAIRO_PNG=y
+BR2_PACKAGE_CAIRO_ZLIB=y
+BR2_PACKAGE_DEJAVU=y
+BR2_PACKAGE_DEJAVU_SANS=y
+BR2_PACKAGE_DEJAVU_MONO=y
+BR2_PACKAGE_ALSA_PLUGINS=y
+BR2_PACKAGE_MPG123=y
+BR2_PACKAGE_FLAC=y
+
+# Bluetooth (BlueZ 5 + A2DP Sink / AVRCP + BlueALSA)
+BR2_PACKAGE_DBUS=y
+BR2_PACKAGE_BLUEZ5_UTILS=y
+BR2_PACKAGE_BLUEZ5_UTILS_CLIENT=y
+BR2_PACKAGE_BLUEZ5_UTILS_TOOLS=y
+BR2_PACKAGE_BLUEZ5_UTILS_PLUGINS_AUDIO=y
+BR2_PACKAGE_BLUEZ_TOOLS=y
+BR2_PACKAGE_BLUEZ_ALSA=y
+
+# Wi-Fi (wpa_supplicant + wpa_cli + iw)
+BR2_PACKAGE_WPA_SUPPLICANT=y
+BR2_PACKAGE_WPA_SUPPLICANT_NL80211=y
+BR2_PACKAGE_WPA_SUPPLICANT_WEXT=y
+BR2_PACKAGE_WPA_SUPPLICANT_AUTOSCAN=y
+BR2_PACKAGE_WPA_SUPPLICANT_CLI=y
+BR2_PACKAGE_WPA_SUPPLICANT_CTRL_IFACE=y
+BR2_PACKAGE_WPA_SUPPLICANT_PASSPHRASE=y
+BR2_PACKAGE_IW=y
+BR2_PACKAGE_WIRELESS_REGDB=y
+
+# USB Storage Filesystems (FAT32, exFAT via FUSE for 4.9+ compat, NTFS)
+BR2_PACKAGE_DOSFSTOOLS=y
+BR2_PACKAGE_EXFAT=y
+BR2_PACKAGE_EXFAT_UTILS=y
+BR2_PACKAGE_NTFS_3G=y
+
+# OpenRCD Application Suite
+BR2_PACKAGE_OPENRCD_APPS=y
+
+# Root filesystem images:
+# - rootfs.ext4 (512 MiB, resized in TWRP to fill the 3072 MiB system partition)
+# - rootfs.tar (for custom inspection or repackaging)
+BR2_TARGET_ROOTFS_EXT2=y
+BR2_TARGET_ROOTFS_EXT2_4=y
+BR2_TARGET_ROOTFS_EXT2_LABEL="system"
+BR2_TARGET_ROOTFS_EXT2_SIZE="512M"
+BR2_TARGET_ROOTFS_EXT2_MKFS_OPTIONS="-O ^64bit,^orphan_file,^metadata_csum_seed,^metadata_csum"
+BR2_TARGET_ROOTFS_TAR=y

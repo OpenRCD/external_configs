@@ -1,0 +1,8 @@
+menu "OpenRCD Headunit OS"
+
+source "$BR2_EXTERNAL_OPENRCD_PATH/package/hybris/android-headers/Config.in"
+source "$BR2_EXTERNAL_OPENRCD_PATH/package/hybris/libhybris/Config.in"
+source "$BR2_EXTERNAL_OPENRCD_PATH/package/openrcd-tools/Config.in"
+source "$BR2_EXTERNAL_OPENRCD_PATH/package/openrcd-apps/Config.in"
+
+endmenu
