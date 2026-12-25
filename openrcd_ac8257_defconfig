@@ -4,8 +4,9 @@
 #
 # Build order:
 #   1. ./scripts/build-ac8257-kernel.sh
-#   2. ./scripts/extract-ac8257-gpu-blobs.sh
+#   2. ./scripts/extract-ac8257-gpu-blobs.sh /path/to/ac8257-twrp-backup-or-zip
 #   3. OPENRCD_DEFCONFIG=openrcd_ac8257_defconfig ./scripts/build.sh
+#      (or set OPENRCD_AC8257_FW_SOURCE=/path/to/ac8257-twrp-backup-or-zip directly)
 #   4. ./scripts/pack-twrp-zip.sh
 
 # Architecture & patches
